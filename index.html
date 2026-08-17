@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexusAI - Multi-Provider AI Chatbot</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Markdown & Syntax Highlighting -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/atom-one-dark.min.css">
+  <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="dark-theme">
+  <div class="app-layout">
+    
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">
+            <i data-lucide="sparkles"></i>
+          </div>
+          <div class="brand-info">
+            <span class="brand-title">NexusAI</span>
+            <span class="brand-badge" id="currentProviderBadge">Gemini</span>
+          </div>
+        </div>
+        <button class="icon-btn close-sidebar-btn" id="closeSidebarBtn" title="Close Sidebar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="sidebar-action">
+        <button class="new-chat-btn" id="newChatBtn">
+          <i data-lucide="plus"></i>
+          <span>New Chat</span>
+        </button>
+      </div>
+
+      <!-- Conversations History List -->
+      <div class="sidebar-history-container">
+        <div class="history-label">Recent Chats</div>
+        <div class="history-list" id="historyList">
+          <!-- Populated by js -->
+        </div>
+      </div>
+
+      <!-- Sidebar Footer / Settings Trigger -->
+      <div class="sidebar-footer">
+        <div class="api-status-indicator" id="apiStatusIndicator" title="API Key Status">
+          <span class="status-dot unconfigured"></span>
+          <span class="status-text">Key Required</span>
+        </div>
+        <button class="settings-btn" id="openSettingsBtn" title="Open Settings">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Sidebar Overlay for mobile -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Main Chat Workspace -->
+    <main class="chat-container">
+      
+      <!-- Top Navigation Bar -->
+      <header class="chat-header">
+        <div class="header-left">
+          <button class="icon-btn toggle-sidebar-btn" id="toggleSidebarBtn" title="Toggle Sidebar">
+            <i data-lucide="menu"></i>
+          </button>
+          
+          <!-- Model Selector Dropdown in Header -->
+          <div class="model-picker-container">
+            <div class="model-selector-wrapper" id="headerModelSelector">
+              <span class="provider-pill" id="headerProviderPill">Gemini</span>
+              <select id="modelDropdown" class="model-select" title="Select Model">
+                <!-- Populated dynamically -->
+              </select>
+              <i data-lucide="chevron-down" class="select-arrow"></i>
+            </div>
+            <span class="vision-indicator-badge" id="headerVisionBadge" title="Vision Supported">
+              <i data-lucide="eye"></i> Vision
+            </span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button class="icon-btn header-settings-btn" id="headerSettingsBtn" title="Configure API & Settings">
+            <i data-lucide="sliders-horizontal"></i>
+          </button>
+          <button class="icon-btn" id="clearChatBtn" title="Clear Current Chat">
+            <i data-lucide="trash-2"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Vision Warning Banner -->
+      <div class="vision-warning-banner hidden" id="visionWarningBanner">
+        <div class="warning-content">
+          <i data-lucide="alert-triangle" class="warning-icon"></i>
+          <span id="visionWarningText">The selected model does not support image inputs. Your image will be ignored or the request might fail.</span>
+        </div>
+        <button class="switch-vision-btn" id="switchVisionBtn">Switch to Vision Model</button>
+        <button class="icon-btn close-warning-btn" id="closeWarningBtn">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <!-- Chat Messages Scroll Area -->
+      <div class="messages-scroll-area" id="messagesContainer">
+        <!-- Welcome Screen (shown when chat is empty) -->
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-icon-glow">
+            <i data-lucide="bot"></i>
+          </div>
+          <h1 class="welcome-title">How can I assist you today?</h1>
+          <p class="welcome-subtitle">Direct client-side AI with your own API key for Google Gemini, Groq, and OpenRouter.</p>
+          
+          <div class="quick-cards-grid">
+            <div class="quick-card" data-prompt="Explain quantum computing in simple terms with an everyday analogy.">
+              <div class="card-icon"><i data-lucide="atom"></i></div>
+              <div class="card-text">
+                <strong>Explain a concept</strong>
+                <span>Quantum computing simplified</span>
+              </div>
+            </div>
+            <div class="quick-card" data-prompt="Write a fast, clean Python function to parse JSON streams and handle errors.">
+              <div class="card-icon"><i data-lucide="code-2"></i></div>
+              <div class="card-text">
+                <strong>Write clean code</strong>
+                <span>Python stream processing helper</span>
+              </div>
+            </div>
+            <div class="quick-card" data-prompt="Analyze this uploaded image and describe its key elements in detail." id="quickCardVision">
+              <div class="card-icon"><i data-lucide="image"></i></div>
+              <div class="card-text">
+                <strong>Vision analysis</strong>
+                <span>Upload an image & inspect</span>
+              </div>
+            </div>
+            <div class="quick-card" data-prompt="Draft a polite and persuasive proposal email for a software engineering project.">
+              <div class="card-icon"><i data-lucide="mail"></i></div>
+              <div class="card-text">
+                <strong>Draft a message</strong>
+                <span>Professional project proposal</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic message stream appended here -->
+        <div class="messages-list" id="messagesList"></div>
+      </div>
+
+      <!-- Bottom Chat Input Area -->
+      <div class="input-container">
+        
+        <!-- Attached Images Strip Preview -->
+        <div class="attachment-preview-container hidden" id="attachmentPreviewContainer">
+          <div class="attachment-preview" id="attachmentPreview">
+            <img id="previewImg" src="" alt="Attachment Preview">
+            <button class="remove-attachment-btn" id="removeAttachmentBtn" title="Remove image">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+          <span class="attachment-filename" id="attachmentFileName">image.png</span>
+        </div>
+
+        <!-- Chat Input Form -->
+        <form class="chat-form" id="chatForm">
+          <input type="file" id="imageFileInput" accept="image/png, image/jpeg, image/webp, image/gif" style="display: none;">
+          
+          <div class="input-actions-left">
+            <button type="button" class="action-btn attach-btn" id="attachBtn" title="Attach Image for Vision Models">
+              <i data-lucide="paperclip"></i>
+            </button>
+          </div>
+
+          <textarea 
+            id="messageInput" 
+            class="chat-textarea" 
+            placeholder="Type a message or paste an image... (Shift+Enter for newline)" 
+            rows="1"
+            autocomplete="off"
+          ></textarea>
+
+          <div class="input-actions-right">
+            <button type="button" class="action-btn stop-btn hidden" id="stopBtn" title="Stop Generation">
+              <i data-lucide="square"></i>
+            </button>
+            <button type="submit" class="action-btn send-btn" id="sendBtn" title="Send Message">
+              <i data-lucide="arrow-up"></i>
+            </button>
+          </div>
+        </form>
+        <div class="input-disclaimer">
+          AI generated responses may be inaccurate. Check your API usage on your provider dashboard.
+        </div>
+      </div>
+    </main>
+
+    <!-- Settings Modal -->
+    <div class="modal-backdrop hidden" id="settingsModal">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i data-lucide="settings" class="modal-title-icon"></i>
+            <h2>API & Model Settings</h2>
+          </div>
+          <button class="icon-btn modal-close-btn" id="closeSettingsModalBtn" title="Close">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          
+          <!-- Provider Selection Tabs / Selector -->
+          <div class="settings-group">
+            <label class="settings-label">Select AI Provider</label>
+            <div class="provider-tabs" id="providerTabs">
+              <button type="button" class="provider-tab active" data-provider="gemini">
+                <span class="provider-icon">✨</span>
+                <span>Google Gemini</span>
+              </button>
+              <button type="button" class="provider-tab" data-provider="groq">
+                <span class="provider-icon">⚡</span>
+                <span>Groq</span>
+              </button>
+              <button type="button" class="provider-tab" data-provider="openrouter">
+                <span class="provider-icon">🌐</span>
+                <span>OpenRouter</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- API Key Input Section -->
+          <div class="settings-group">
+            <div class="settings-label-row">
+              <label for="apiKeyInput" class="settings-label" id="apiKeyLabel">Google Gemini API Key</label>
+              <a href="#" class="get-key-link" id="getKeyLink" target="_blank" rel="noopener noreferrer">Get API Key ↗</a>
+            </div>
+            <div class="api-key-input-wrapper">
+              <input 
+                type="password" 
+                id="apiKeyInput" 
+                class="settings-input" 
+                placeholder="Enter your API key..."
+                autocomplete="off"
+                spellcheck="false"
+              >
+              <button type="button" class="icon-btn toggle-key-visibility-btn" id="toggleKeyVisibilityBtn" title="Toggle visibility">
+                <i data-lucide="eye"></i>
+              </button>
+            </div>
+            <div class="key-actions-row">
+              <button type="button" class="btn btn-primary" id="saveKeyBtn">
+                <i data-lucide="save"></i> Save Key
+              </button>
+              <button type="button" class="btn btn-danger" id="deleteKeyBtn">
+                <i data-lucide="trash"></i> Delete Key
+              </button>
+            </div>
+            <div class="key-status-msg" id="keyStatusMsg"></div>
+          </div>
+
+          <!-- Model Selection Section -->
+          <div class="settings-group">
+            <div class="settings-label-row">
+              <label for="modalModelSelect" class="settings-label">Model for Provider</label>
+              <button type="button" class="get-key-link" id="fetchModelsBtn" style="background:none;border:none;cursor:pointer;font-size:0.78rem;">
+                <i data-lucide="refresh-cw" style="width:12px;height:12px;vertical-align:middle;"></i> Load Models from API
+              </button>
+            </div>
+            <select id="modalModelSelect" class="settings-input settings-select">
+              <!-- Dynamically populated -->
+            </select>
+            <div class="model-info-box" id="modelInfoBox">
+              <div class="info-tag" id="modalVisionTag"><i data-lucide="check-circle-2"></i> Vision Capable</div>
+              <span id="modelDescriptionText">High-speed multimodal AI model.</span>
+            </div>
+          </div>
+
+          <!-- Custom Model ID (Optional) -->
+          <div class="settings-group">
+            <label for="customModelInput" class="settings-label">Or Specify Custom Model Name (Optional)</label>
+            <input 
+              type="text" 
+              id="customModelInput" 
+              class="settings-input" 
+              placeholder="e.g. gemini-2.5-flash or meta-llama/llama-3.3-70b-instruct"
+            >
+          </div>
+
+          <!-- System Prompt (Optional) -->
+          <div class="settings-group">
+            <label for="systemPromptInput" class="settings-label">System Instructions (Optional)</label>
+            <textarea 
+              id="systemPromptInput" 
+              class="settings-input settings-textarea" 
+              rows="2" 
+              placeholder="You are a helpful, expert AI assistant."
+            ></textarea>
+          </div>
+
+          <!-- Clear All Data -->
+          <div class="settings-group danger-zone">
+            <div class="danger-title">Danger Zone</div>
+            <p class="danger-desc">Clear all stored API keys, preferences, and chat history saved in this browser.</p>
+            <button type="button" class="btn btn-outline-danger" id="clearAllStorageBtn">
+              <i data-lucide="alert-octagon"></i> Clear All Local Data
+            </button>
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="closeSettingsFooterBtn">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
